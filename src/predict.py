@@ -43,11 +43,18 @@ def load_model(
             f"Unsupported model: {model_name}"
         )
 
-    state_dict = torch.load(
+    # Load checkpoint
+    checkpoint = torch.load(
         checkpoint_path,
         map_location=device,
         weights_only=True,
     )
+
+    # Support both checkpoint formats
+    if isinstance(checkpoint, dict) and "state_dict" in checkpoint:
+        state_dict = checkpoint["state_dict"]
+    else:
+        state_dict = checkpoint
 
     model.load_state_dict(state_dict)
     model = model.to(device)
