@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+from torchvision.models import mobilenet_v2
 
 from src.transforms import CLASSES
 
@@ -79,3 +80,23 @@ class CustomFlowerCNN(nn.Module):
 def build_custom_cnn(num_classes: int = len(CLASSES), dropout: float = 0.35) -> CustomFlowerCNN:
     """Factory function for the baseline CustomFlowerCNN model."""
     return CustomFlowerCNN(num_classes=num_classes, dropout=dropout)
+
+
+def build_pretrained_model(
+    num_classes: int = len(CLASSES),
+    pretrained: bool = True,
+) -> nn.Module:
+    """Factory function for MobileNetV2 transfer learning model."""
+
+    weights = "DEFAULT" if pretrained else None
+    model = mobilenet_v2(weights=weights)
+
+    # Freeze the feature extractor for initial training
+    for param in model.features.parameters():
+        param.requires_grad = False
+
+    # Replace the classifier for flower classification
+    in_features = model.classifier[1].in_features
+    model.classifier[1] = nn.Linear(in_features, num_classes)
+
+    return model
