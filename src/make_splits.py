@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 import pandas as pd
 from PIL import Image, UnidentifiedImageError
@@ -26,26 +27,35 @@ def build_splits(data_dir: Path = PROJECT_ROOT / "data", seed: int = 42) -> Path
                 with Image.open(img_path) as img:
                     img.verify()
                 with Image.open(img_path) as img:
+                    orig_mode = img.mode
                     rgb_img = img.convert("RGB")
                     w, h = rgb_img.size
-                    mode = rgb_img.mode
             except (OSError, UnidentifiedImageError) as exc:
                 raise RuntimeError(f"Broken or unreadable image: {img_path}") from exc
 
             rel_path = img_path.relative_to(PROJECT_ROOT).as_posix()
+            file_md5 = hashlib.md5(img_path.read_bytes()).hexdigest()
             records.append({
                 "class": label,
                 "path": rel_path,
                 "width": w,
                 "height": h,
-                "mode": mode,
+                "mode": orig_mode,
                 "label_id": LABEL2IDX[label],
+                "md5": file_md5,
             })
 
     if not records:
         raise ValueError(f"No valid images found in {data_dir}. Check dataset folders.")
 
     df = pd.DataFrame(records)
+
+    # Прибираємо точні дублікати: спершу конфліктні міжкласові, потім внутрішньокласові
+    classes_per_hash = df.groupby("md5")["class"].nunique()
+    cross_class_hashes = set(classes_per_hash[classes_per_hash > 1].index)
+    df = df[~df["md5"].isin(cross_class_hashes)].copy()
+    df = df.drop_duplicates(subset=["md5"], keep="first").reset_index(drop=True)
+    df = df.drop(columns=["md5"])
 
     trainval_df, test_df = train_test_split(
         df,

@@ -19,9 +19,9 @@ The classifier targets 5 flower categories:
 
 ## Dataset & Reproducible Splits
 
-The project uses the [Flowers Dataset from Kaggle](https://www.kaggle.com/datasets/rahmasleam/flowers-dataset) containing **3,670** valid RGB images across the 5 classes with 0 corrupted files.
+The project uses the [Flowers Dataset from Kaggle](https://www.kaggle.com/datasets/rahmasleam/flowers-dataset) containing **3,670** valid RGB images across the 5 classes with 0 corrupted files. Exact MD5 deduplication removes 2 within-class duplicates (`sunflowers`) and 1 cross-class conflicting duplicate (`roses` / `tulips`), leaving **3,666** unique images with zero leakage across splits.
 
-Place class folders under `data/<class_name>/` (local `data/` files and generated splits are ignored by Git), then generate the stratified split (`train` / `val` / `test` = `2568` / `551` / `551` with `random_state=42`):
+Place class folders under `data/<class_name>/` (local `data/` files and generated splits are ignored by Git), then generate the deduplicated stratified split (`train` / `val` / `test` = `2566` / `550` / `550` with `random_state=42`):
 
 ```bash
 python -m src.make_splits
@@ -44,7 +44,6 @@ flower_app/
 │   ├── transforms.py               # Input constants and train/eval transforms
 │   ├── dataset.py                  # Dataset and DataLoader utilities
 │   └── make_splits.py              # Reproducible stratified split generator
-├── app.py                          # Streamlit prototype (in progress)
 ├── requirements.txt
 └── README.md
 ```
