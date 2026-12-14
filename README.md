@@ -6,9 +6,9 @@ A deep learning-based web application for classifying flower species from images
 
 ## Project Overview
 
-This project implements an end-to-end machine learning pipeline for image classification. The workflow encompasses exploratory data analysis, data preprocessing, neural network architecture design, model training and evaluation, and the implementation of an interactive web prototype using Streamlit.
+This project implements an end-to-end machine learning pipeline for flower image classification. The workflow covers exploratory data analysis (EDA), data preprocessing and augmentation, neural network training and evaluation, modular Python inference scripts, and an interactive web prototype built with Streamlit.
 
-The trained model classifies input flower images into 5 distinct biological categories:
+The classifier targets 5 flower categories:
 1. Daisy (`daisy`)
 2. Dandelion (`dandelion`)
 3. Roses (`roses`)
@@ -17,23 +17,56 @@ The trained model classifies input flower images into 5 distinct biological cate
 
 ---
 
-## Dataset
+## Dataset & Reproducible Splits
 
-The project utilizes the [Flowers Dataset from Kaggle](https://www.kaggle.com/datasets/rahmasleam/flowers-dataset). 
-The dataset contains a collection of images distributed across the specified flower categories, providing a balanced basis for training and validating convolutional neural network (CNN) architectures.
+The project uses the [Flowers Dataset from Kaggle](https://www.kaggle.com/datasets/rahmasleam/flowers-dataset) containing **3,670** valid RGB images across the 5 classes with 0 corrupted files.
+
+Place class folders under `data/<class_name>/` (local `data/` files and generated splits are ignored by Git), then generate the stratified split (`train` / `val` / `test` = `2568` / `551` / `551` with `random_state=42`):
+
+```bash
+python -m src.make_splits
+```
+
+Standardized preprocessing targets `224x224` input resolution with ImageNet normalization, applying light augmentations (`RandomHorizontalFlip`, `RandomRotation`, `ColorJitter`) on the training set and deterministic resize + normalization on validation and test sets.
 
 ---
 
 ## Project Structure
 
-*(To be updated as project files are added)*
-
 ```text
-flower-project/
-│
+flower_app/
 ├── data/
+│   └── splits.csv                  # Generated locally (gitignored)
 ├── notebooks/
+│   └── 01_eda_and_preprocessing.ipynb
 ├── src/
-├── app.py
+│   ├── __init__.py
+│   ├── transforms.py               # Input constants and train/eval transforms
+│   ├── dataset.py                  # Dataset and DataLoader utilities
+│   └── make_splits.py              # Reproducible stratified split generator
+├── app.py                          # Streamlit prototype (in progress)
 ├── requirements.txt
 └── README.md
+```
+
+---
+
+## Setup & Usage
+
+Install dependencies from the project root:
+
+```bash
+pip install -r requirements.txt
+```
+
+Verify data loading and batch shapes:
+
+```bash
+python -c "from src.dataset import create_dataloaders; tr, va, te = create_dataloaders(batch_size=8); x, y = next(iter(tr)); print(x.shape, y.shape)"
+```
+
+Run the Streamlit prototype once the trained model weights and inference module are ready:
+
+```bash
+streamlit run app.py
+```
