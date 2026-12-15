@@ -1,5 +1,7 @@
 data/
 *.pth
+!models/custom_cnn_best.pth
+!models/pretrained_best.pth
 *.h5
 __pycache__/
 .ipynb_checkpoints/
