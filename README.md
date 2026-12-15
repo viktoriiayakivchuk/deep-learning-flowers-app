@@ -1,14 +1,14 @@
 # Flower Species Classification Service
 
-A deep learning-based web application for classifying flower species from images, developed as a semester project for the Deep Learning course.
+A deep learning-based web application for classifying flower species from images, developed as a semester project for the Deep Learning course (ІПЗ-43).
 
 ---
 
 ## Project Overview
 
-This project implements an end-to-end machine learning pipeline for flower image classification. The workflow covers exploratory data analysis (EDA), data preprocessing and augmentation, neural network training and evaluation, modular Python inference scripts, and an interactive web prototype built with Streamlit.
+This project implements an end-to-end computer vision pipeline for 5-class flower species classification: exploratory data analysis (EDA) with MD5 deduplication, reproducible stratified splits, training and evaluating both a **custom CNN built from scratch** (`CustomFlowerCNN`) and a **pretrained Transfer Learning model** (`MobileNetV2`), modular Python inference scripts, and an interactive **Streamlit** prototype with live model comparison.
 
-The classifier targets 5 flower categories:
+Target flower categories:
 1. Daisy (`daisy`)
 2. Dandelion (`dandelion`)
 3. Roses (`roses`)
@@ -21,13 +21,29 @@ The classifier targets 5 flower categories:
 
 The project uses the [Flowers Dataset from Kaggle](https://www.kaggle.com/datasets/rahmasleam/flowers-dataset) containing **3,670** valid RGB images across the 5 classes with 0 corrupted files. Exact MD5 deduplication removes 2 within-class duplicates (`sunflowers`) and 1 cross-class conflicting duplicate (`roses` / `tulips`), leaving **3,666** unique images with zero leakage across splits.
 
-Place class folders under `data/<class_name>/` (local `data/` files and generated splits are ignored by Git), then generate the deduplicated stratified split (`train` / `val` / `test` = `2566` / `550` / `550` with `random_state=42`):
+To regenerate splits locally after placing class folders under `data/<class_name>/`:
 
 ```bash
 python -m src.make_splits
 ```
 
-Standardized preprocessing targets `224x224` input resolution with ImageNet normalization, applying light augmentations (`RandomHorizontalFlip`, `RandomRotation`, `ColorJitter`) on the training set and deterministic resize + normalization on validation and test sets.
+This creates a deterministic stratified split (`train` / `val` / `test` = `2566` / `550` / `550`, `random_state=42`). All images are resized to `224x224` with ImageNet normalization; training data additionally uses `RandomHorizontalFlip`, `RandomRotation(15)`, and `ColorJitter`.
+
+---
+
+## Model Comparison (Test Set, 550 Images)
+
+Both models were trained and evaluated on the exact same deduplicated splits using `src/evaluate.py`:
+
+| Model | Approach | Test Accuracy | Test Macro F1 | Test Loss | Errors (of 550) | Parameters | Weight Size |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CustomFlowerCNN** | 4-block CNN trained from scratch (15 epochs) | 72.36% | 72.05% | 0.7135 | 152 | 422,437 | 1.62 MB |
+| **MobileNetV2** | Transfer Learning (5 freeze + 10 fine-tune epochs) | **95.82%** | **95.78%** | **0.1112** | **23** | 2,230,277 | 8.74 MB |
+
+Key findings:
+- Transfer Learning with `MobileNetV2` improved Test Accuracy by **+23.46 percentage points** and reduced test errors nearly **7×** (from 152 down to 23).
+- The hardest class pair for both models is `roses` vs `tulips`, where `MobileNetV2` reduced confusion errors from 44 down to 10.
+- Full serialized evaluation metrics are stored in `reports/custom_cnn_metrics.json` and `reports/pretrained_metrics.json`.
 
 ---
 
@@ -35,37 +51,47 @@ Standardized preprocessing targets `224x224` input resolution with ImageNet norm
 
 ```text
 flower_app/
-├── data/
-│   └── splits.csv                  # Generated locally (gitignored)
+├── app.py                                           # Streamlit web app (single & side-by-side comparison)
+├── models/
+│   ├── custom_cnn_best.pth                          # Trained CustomFlowerCNN weights (1.62 MB)
+│   └── pretrained_best.pth                          # Trained MobileNetV2 weights (8.74 MB)
 ├── notebooks/
-│   └── 01_eda_and_preprocessing.ipynb
+│   ├── 01_eda_and_preprocessing.ipynb               # EDA, duplicate analysis, splits & augmentations
+│   ├── 02_custom_cnn_baseline.ipynb                 # CustomFlowerCNN training, evaluation & error analysis
+│   └── 03_transfer_learning_and_comparison.ipynb    # MobileNetV2 fine-tuning & model comparison
+├── reports/
+│   ├── custom_cnn_metrics.json                      # CustomFlowerCNN test evaluation report
+│   └── pretrained_metrics.json                      # MobileNetV2 test evaluation report
+├── sample_images/                                   # 5 test sample images for quick live demo
 ├── src/
 │   ├── __init__.py
-│   ├── transforms.py               # Input constants and train/eval transforms
-│   ├── dataset.py                  # Dataset and DataLoader utilities
-│   └── make_splits.py              # Reproducible stratified split generator
+│   ├── transforms.py                                # Input constants and train/eval transforms
+│   ├── dataset.py                                   # Dataset and DataLoader utilities
+│   ├── make_splits.py                               # Deduplicated stratified split generator
+│   ├── models.py                                    # CustomFlowerCNN and MobileNetV2 builders
+│   ├── evaluate.py                                  # Unified evaluation, JSON reporting & Confusion Matrix
+│   └── predict.py                                   # Modular deployment inference utilities
 ├── requirements.txt
 └── README.md
 ```
 
 ---
 
-## Setup & Usage
+## Setup & Running the Prototype
 
-Install dependencies from the project root:
+1. Install dependencies from the project root:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Verify data loading and batch shapes:
-
-```bash
-python -c "from src.dataset import create_dataloaders; tr, va, te = create_dataloaders(batch_size=8); x, y = next(iter(tr)); print(x.shape, y.shape)"
-```
-
-Run the Streamlit prototype once the trained model weights and inference module are ready:
+2. Run the Streamlit web application (both trained model checkpoints are included in `models/`):
 
 ```bash
 streamlit run app.py
 ```
+
+3. Features available in the web prototype:
+   - Upload any flower photo (`JPG`, `PNG`, `WEBP`) or test instantly with 5 built-in sample buttons.
+   - Switch between **MobileNetV2**, **CustomFlowerCNN**, or **Side-by-Side Comparison Mode**.
+   - Inspect per-class probability bar charts, low-confidence warnings (`< 60%`), and the overall model comparison dashboard.
