@@ -2,6 +2,8 @@
 
 A deep learning-based web application for classifying flower species from images, developed as a semester project for the Deep Learning course (ІПЗ-43).
 
+🌐 Live Demo: https://flower-classifier-ipz43.streamlit.app/
+
 ---
 
 ## Project Overview
