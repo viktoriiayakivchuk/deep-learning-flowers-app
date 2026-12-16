@@ -123,9 +123,9 @@ def render_prediction_card(
     st.subheader(title)
     st.caption(subtitle)
 
-    c1, c2 = st.columns([2, 1])
-    c1.metric("Розпізнана квітка", f"{info['emoji']} {info['ua']} ({pred_cls})")
-    c2.metric("Впевненість", f"{conf * 100:.1f}%", delta=f"{elapsed_ms:.0f} мс")
+    c1, c2 = st.columns([1.5, 1])
+    c1.metric("Розпізнана квітка", f"{info['emoji']} {info['ua']}")
+    c2.metric("Впевненість", f"{conf * 100:.1f}%", delta=f"{elapsed_ms:.0f} мс", delta_color="off")
 
     if conf < CONFIDENCE_THRESHOLD:
         st.warning(
@@ -348,6 +348,7 @@ def main():
                 "Помилок на 550 фото",
                 f"{p_err}",
                 delta=f"-{c_err - p_err} помилок (було {c_err})",
+                delta_color="inverse",
             )
             k4.metric(
                 "Розмір ваг MobileNetV2",
@@ -379,7 +380,7 @@ def main():
             st.dataframe(summary_df, use_container_width=True, hide_index=True)
 
             # Графік F1 по класах
-            f1_fig, ax = plt.subplots(figsize=(8.5, 3.6))
+            f1_fig, ax = plt.subplots(figsize=(8.8, 4.0))
             x = range(len(CLASSES))
             width = 0.36
             c_f1s = [c_rep["per_class"][cls]["f1"] * 100 for cls in CLASSES]
@@ -391,13 +392,15 @@ def main():
 
             ax.set_xticks(list(x))
             ax.set_xticklabels(x_labels)
-            ax.set_ylim(0, 112)
+            ax.set_ylim(0, 114)
             ax.set_ylabel("F1-score (%)")
-            ax.set_title("Якість розпізнавання кожного виду квітів на тестовій вибірці")
+            ax.set_title("Якість розпізнавання кожного виду квітів на тестовій вибірці", pad=28)
+            ax.spines["top"].set_visible(False)
+            ax.spines["right"].set_visible(False)
             ax.grid(axis="y", alpha=0.25)
-            ax.legend()
-            ax.bar_label(b1, fmt="%.1f%%", padding=2, fontsize=8)
-            ax.bar_label(b2, fmt="%.1f%%", padding=2, fontsize=8)
+            ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=2, frameon=False)
+            ax.bar_label(b1, fmt="%.1f%%", padding=3, fontsize=8.5)
+            ax.bar_label(b2, fmt="%.1f%%", padding=3, fontsize=8.5)
             plt.tight_layout()
             st.pyplot(f1_fig, use_container_width=True)
             plt.close(f1_fig)
